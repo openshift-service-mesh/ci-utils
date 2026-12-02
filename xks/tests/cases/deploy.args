@@ -1,0 +1,1 @@
+deploy --platform eks --cluster test-cluster --region us-west-1 --dry-run
