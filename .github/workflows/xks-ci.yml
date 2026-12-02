@@ -1,0 +1,36 @@
+name: Validate xKS tool
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    name: Run xks dry-run tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for xks changes
+        id: changes
+        run: |
+          if git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -q '^xks/'; then
+            echo "xks_changed=true" >> $GITHUB_OUTPUT
+          else
+            echo "xks_changed=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Make scripts executable
+        if: steps.changes.outputs.xks_changed == 'true'
+        run: chmod +x xks/xks.sh xks/tests/run.sh xks/tests/mocks/mock
+
+      - name: Run tests
+        if: steps.changes.outputs.xks_changed == 'true'
+        run: ./xks/tests/run.sh
+
+      - name: Skip tests (no changes in xks/)
+        if: steps.changes.outputs.xks_changed == 'false'
+        run: echo "No changes in xks/ folder, skipping tests"

@@ -1,0 +1,27 @@
+xks.sh — modular deploy/undeploy of managed Kubernetes (xKS) clusters for Istio testing.
+
+Usage:
+  ./xks.sh <deploy|undeploy> [options]
+
+Options:
+  -p, --platform <eks>           Target platform (default: eks)
+  -c, --cluster  <name>          Cluster name
+  -r, --region   <region>        Cloud region (or set AWS_REGION)
+      --node-type  <type>        Worker instance type (default per platform)
+      --node-count <n>           Worker node count (default: 3)
+      --k8s-version <ver>        (EKS) Kubernetes version (default: latest EKS-supported)
+      --config <file>            Shell config file sourced for defaults (see config/eks.env.example)
+      --skip-lb-controller       (EKS) do not install the AWS Load Balancer Controller
+      --fix-pod-sg-strict        (EKS) auto-apply standard Pod-SG mode if strict is detected
+      --keep-oidc                (EKS) keep the IAM OIDC provider on undeploy (default: delete it)
+  -y, --yes                      Do not prompt for confirmation (required for non-interactive undeploy)
+      --dry-run                  Print mutating commands instead of running them
+  -h, --help                     Show this help
+
+Examples:
+  ./xks.sh deploy   --platform eks --cluster cluster-name --region us-west-1
+  ./xks.sh deploy   --platform eks --config config/eks.env
+  ./xks.sh undeploy --platform eks --cluster cluster-name --region us-west-1 --yes
+  ./xks.sh deploy   --platform eks --cluster cluster-name --region us-west-1 --dry-run
+[FAIL] unknown argument: --bogus
+[exit 1]

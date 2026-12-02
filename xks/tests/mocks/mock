@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+
+# Copyright Istio Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Generic mock CLI for the xks golden tests. It dispatches on the name it is
+# invoked as (aws/eksctl/kubectl/helm/curl) and returns canned output, so the
+# real tool runs end-to-end with no AWS account, credentials, or network.
+# run.sh installs a copy of this file under each of those names on PATH.
+
+case "$(basename "$0")" in
+  aws)
+    case "${1:-} ${2:-}" in
+      "sts get-caller-identity")
+        echo '{"Account":"123456789012","Arn":"arn:aws:iam::123456789012:user/test"}'
+        ;;
+      "eks list-clusters")               echo '{"clusters":[]}' ;;
+      "iam list-policies")               echo '{"Policies":[]}' ;;
+      "ec2 describe-vpcs")               echo '{"Vpcs":[]}' ;;
+      "ec2 describe-availability-zones") echo '{"AvailabilityZones":[]}' ;;
+      "cloudformation list-stacks")      echo '{"StackSummaries":[]}' ;;
+      "eks describe-cluster-versions")
+        # Tab-separated; the tool runs it through `tr | sort -V | tail -n1`,
+        # so the newest (1.30) is auto-selected.
+        printf '1.28\t1.29\t1.30\n'
+        ;;
+      "eks describe-cluster")
+        # Used by undeploy to capture the OIDC issuer.
+        echo 'https://oidc.eks.us-west-1.amazonaws.com/id/EXAMPLE'
+        ;;
+      "iam get-policy")
+        exit 1    # report "not found" so deploy exercises the create-policy path
+        ;;
+      "elbv2 describe-load-balancers")   echo '' ;;
+      *)                                 : ;;
+    esac
+    ;;
+
+  eksctl)
+    # `get cluster` is the read-only existence probe. Default: does not exist
+    # (rc 1) so deploy creates one; set MOCK_EKSCTL_GET_CLUSTER_RC=0 to drive the
+    # "cluster exists" branches (e.g. the full undeploy teardown).
+    if [[ "${1:-}" == "get" && "${2:-}" == "cluster" ]]; then
+      exit "${MOCK_EKSCTL_GET_CLUSTER_RC:-1}"
+    fi
+    ;;
+
+  curl)
+    # Two calls: the GitHub "latest release" lookup (jq reads .tag_name) and the
+    # IAM policy download (-o <file>). No network is used.
+    out=""
+    prev=""
+    for a in "$@"; do
+      [[ "$prev" == "-o" ]] && out="$a"
+      prev="$a"
+    done
+    if [[ -n "$out" ]]; then
+      echo '{}' >"$out"
+    else
+      echo '{"tag_name":"v2.7.0"}'
+    fi
+    ;;
+
+  kubectl|helm) : ;;   # all calls are run()-wrapped; nothing to emit under dry-run
+  *)            : ;;
+esac
+
+exit 0

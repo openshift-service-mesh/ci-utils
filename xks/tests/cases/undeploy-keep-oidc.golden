@@ -1,0 +1,16 @@
+[WARN] DRY-RUN: no changes will be made
+[INFO] EKS preflight — tooling, authentication, and permissions
+[ OK ] AWS auth OK (account 123456789012, caller arn:aws:iam::123456789012:user/test)
+[ OK ] eks:ListClusters
+[ OK ] iam:ListPolicies
+[ OK ] ec2:DescribeVpcs
+[ OK ] ec2:DescribeAvailabilityZones
+[ OK ] cloudformation:ListStacks
+[ OK ] EKS preflight passed
+[DRY ] aws eks update-kubeconfig --name c --region us-west-1
+[INFO] [dry-run] would delete all type=LoadBalancer services
+[DRY ] helm -n kube-system uninstall aws-load-balancer-controller
+[DRY ] eksctl delete iamserviceaccount --cluster c --region us-west-1 --namespace kube-system --name aws-load-balancer-controller
+[DRY ] eksctl delete cluster --name c --region us-west-1 --wait
+[ OK ] EKS undeploy complete for 'c'
+[exit 0]

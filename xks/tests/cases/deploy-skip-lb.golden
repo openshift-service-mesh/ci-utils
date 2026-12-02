@@ -1,0 +1,46 @@
+[WARN] DRY-RUN: no changes will be made
+[INFO] EKS preflight — tooling, authentication, and permissions
+[ OK ] AWS auth OK (account 123456789012, caller arn:aws:iam::123456789012:user/test)
+[ OK ] eks:ListClusters
+[ OK ] iam:ListPolicies
+[ OK ] ec2:DescribeVpcs
+[ OK ] ec2:DescribeAvailabilityZones
+[ OK ] cloudformation:ListStacks
+[ OK ] EKS preflight passed
+[INFO] no Kubernetes version set — querying the latest EKS-supported version
+[ OK ] auto-selected latest EKS Kubernetes version 1.30
+[INFO] generated eksctl ClusterConfig:
+    apiVersion: eksctl.io/v1alpha5
+    kind: ClusterConfig
+    metadata:
+      name: c
+      region: us-west-1
+      version: "1.30"
+    iam:
+      withOIDC: true
+      serviceAccounts:
+        - metadata:
+            name: aws-load-balancer-controller
+            namespace: kube-system
+          wellKnownPolicies:
+            awsLoadBalancerController: true
+    managedNodeGroups:
+      - name: ng-1
+        instanceType: m5.xlarge
+        desiredCapacity: 3
+        minSize: 3
+        maxSize: 6
+        volumeSize: 50
+    addons:
+      - name: vpc-cni
+      - name: coredns
+      - name: kube-proxy
+[INFO] creating cluster 'c' in us-west-1 (~15-20 min)
+[DRY ] eksctl create cluster -f <TMP>/eks-clusterconfig.yaml
+[INFO] updating kubeconfig
+[DRY ] aws eks update-kubeconfig --name c --region us-west-1
+[INFO] enabling VPC CNI prefix delegation (pod-IP density)
+[DRY ] kubectl set env daemonset aws-node -n kube-system ENABLE_PREFIX_DELEGATION=true WARM_PREFIX_TARGET=1
+[WARN] skipping AWS Load Balancer Controller (EKS_INSTALL_LB_CONTROLLER=0) — gateways will get a Classic ELB
+[ OK ] EKS deploy complete for 'c'
+[exit 0]
